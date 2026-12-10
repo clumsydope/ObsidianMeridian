@@ -1,0 +1,29 @@
+<main class="relative w-screen h-screen overflow-hidden bg-[#0d111a]">
+  <app-hub-viewport />
+
+  @switch (gameState.viewMode()) {
+    @case ('hub') {
+      <app-hud-overlay />
+    }
+    @case ('level-01') {
+      @defer (on immediate) {
+        <app-level-one-view />
+      }
+    }
+    @case ('level-02') {
+      @defer (on immediate) {
+        <app-level-two-view />
+      }
+    }
+    @case ('level-06') {
+      @defer (on immediate) {
+        <app-level-six-view />
+      }
+    }
+    @case ('level-stub') {
+      @defer (on immediate) {
+        <app-level-stub-view />
+      }
+    }
+  }
+</main>

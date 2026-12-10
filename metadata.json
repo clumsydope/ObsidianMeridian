@@ -1,0 +1,6 @@
+{
+  "name": "Obsidian Meridian",
+  "description": "A 50x50 twilight basalt grid-world exploration hub built with Three.js and Tailwind CSS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
