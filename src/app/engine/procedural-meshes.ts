@@ -93,43 +93,77 @@ export function createPlayerCubeGroup(): THREE.Group {
   return cubeGroup;
 }
 
-export function createSpawnPlazaMarker(x: number, z: number): THREE.Group {
+export function createSpawnPlazaMarker(x: number, z: number, style: 'twilight' | 'meadow' | 'bauhaus' = 'twilight'): THREE.Group {
   const plaza = new THREE.Group();
   plaza.position.set(x, 0, z);
 
-  // Stepped central dais ring (subtle height so player rolls smoothly over it)
+  const isBauhaus = style === 'bauhaus';
   const daisMat = new THREE.MeshStandardMaterial({
-    color: 0x2b3444,
+    color: isBauhaus ? 0xf4efe6 : 0x2b3444,
     roughness: 0.78,
-    metalness: 0.14,
+    metalness: isBauhaus ? 0.04 : 0.14,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
 
-  const outerPad = new THREE.Mesh(new THREE.BoxGeometry(4.85, 0.04, 4.85), daisMat);
+  const padSize = isBauhaus ? 6.85 : 4.85;
+  const outerPad = new THREE.Mesh(new THREE.BoxGeometry(padSize, 0.04, padSize), daisMat);
   outerPad.position.y = 0.02;
   outerPad.receiveShadow = true;
   plaza.add(outerPad);
 
   const trimMat = new THREE.MeshStandardMaterial({
-    color: 0xc28336,
+    color: isBauhaus ? 0xdc2626 : 0xc28336,
     roughness: 0.35,
-    metalness: 0.82,
+    metalness: isBauhaus ? 0.15 : 0.82,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
 
-  // Subtle North (-Z) compass chevron inlay
-  const northTick = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.025, 0.16), trimMat);
-  northTick.position.set(0, 0.045, -1.85);
+  const northTick = new THREE.Mesh(
+    new THREE.BoxGeometry(isBauhaus ? 0.85 : 0.45, 0.025, 0.2),
+    trimMat,
+  );
+  northTick.position.set(0, 0.045, isBauhaus ? -2.75 : -1.85);
   plaza.add(northTick);
 
-  const centerRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.74, 4), trimMat);
+  const centerRing = new THREE.Mesh(
+    new THREE.RingGeometry(isBauhaus ? 0.92 : 0.62, isBauhaus ? 1.12 : 0.74, isBauhaus ? 32 : 4),
+    trimMat,
+  );
   centerRing.rotation.x = -Math.PI / 2;
   centerRing.position.y = 0.045;
   plaza.add(centerRing);
+
+  if (isBauhaus) {
+    const yellowSquare = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 1.1),
+      new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        roughness: 0.6,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    );
+    yellowSquare.rotation.x = -Math.PI / 2;
+    yellowSquare.position.set(-1.6, 0.046, 1.6);
+    plaza.add(yellowSquare);
+
+    const blueCircle = new THREE.Mesh(
+      new THREE.CircleGeometry(0.55, 24),
+      new THREE.MeshStandardMaterial({
+        color: 0x2563eb,
+        roughness: 0.6,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    );
+    blueCircle.rotation.x = -Math.PI / 2;
+    blueCircle.position.set(1.6, 0.046, -1.6);
+    plaza.add(blueCircle);
+  }
 
   return plaza;
 }
@@ -139,23 +173,32 @@ export function createPortalShrine(
   worldX: number,
   worldZ: number,
   maxAnisotropy: number,
-  isMeadow = false,
+  styleOrIsMeadow: boolean | 'twilight' | 'meadow' | 'bauhaus' = false,
 ): PortalVisualRig {
+  const style: 'twilight' | 'meadow' | 'bauhaus' =
+    typeof styleOrIsMeadow === 'string'
+      ? styleOrIsMeadow
+      : styleOrIsMeadow
+        ? 'meadow'
+        : 'twilight';
+  const isMeadow = style === 'meadow';
+  const isBauhaus = style === 'bauhaus';
+
   const group = new THREE.Group();
   group.position.set(worldX, 0, worldZ);
 
   const accentColor = new THREE.Color(portal.accentHex);
 
   const stoneMat = new THREE.MeshStandardMaterial({
-    color: isMeadow ? 0xd6d3cd : 0x262e3d,
-    roughness: isMeadow ? 0.68 : 0.76,
-    metalness: isMeadow ? 0.08 : 0.18,
+    color: isBauhaus ? 0xf4efe6 : isMeadow ? 0xd6d3cd : 0x262e3d,
+    roughness: isBauhaus ? 0.62 : isMeadow ? 0.68 : 0.76,
+    metalness: isBauhaus ? 0.06 : isMeadow ? 0.08 : 0.18,
   });
 
   const trimMat = new THREE.MeshStandardMaterial({
-    color: isMeadow ? 0xd97706 : 0xb97c35,
+    color: isBauhaus ? accentColor : isMeadow ? 0xd97706 : 0xb97c35,
     roughness: 0.3,
-    metalness: 0.84,
+    metalness: isBauhaus ? 0.25 : 0.84,
   });
 
   // 1. Stepped architectural plinth around the 1x1 portal pad
@@ -505,4 +548,228 @@ export function createMeadowButterflies(
   }
 
   return { group: container, rigs };
+}
+
+export function createBauhausFloorInlays(
+  shapes: readonly {
+    gridX: number;
+    gridZ: number;
+    shape: 'circle' | 'square' | 'triangle' | 'ring';
+    colorHex: string;
+    scale: number;
+    rotationY: number;
+  }[],
+  gridToWorldFn: (gx: number, gz: number) => { x: number; z: number },
+): THREE.Group {
+  const group = new THREE.Group();
+  if (shapes.length === 0) return group;
+
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+
+  const circles = shapes.filter((s) => s.shape === 'circle');
+  const squares = shapes.filter((s) => s.shape === 'square');
+  const triangles = shapes.filter((s) => s.shape === 'triangle');
+  const rings = shapes.filter((s) => s.shape === 'ring');
+
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.65,
+    metalness: 0.05,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+
+  const buildBatch = (
+    items: typeof shapes,
+    geo: THREE.BufferGeometry,
+    yOffset: number,
+  ) => {
+    if (items.length === 0) return;
+    const inst = new THREE.InstancedMesh(geo, baseMat.clone(), items.length);
+    inst.receiveShadow = true;
+    items.forEach((item, idx) => {
+      const w = gridToWorldFn(item.gridX, item.gridZ);
+      dummy.position.set(w.x, yOffset, w.z);
+      dummy.rotation.set(-Math.PI / 2, 0, item.rotationY);
+      dummy.scale.set(item.scale, item.scale, 1);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+      color.set(item.colorHex);
+      inst.setColorAt(idx, color);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.computeBoundingSphere();
+    group.add(inst);
+  };
+
+  buildBatch(circles, new THREE.CircleGeometry(0.42, 24), 0.012);
+  buildBatch(squares, new THREE.PlaneGeometry(0.82, 0.82), 0.012);
+
+  const triShape = new THREE.Shape();
+  triShape.moveTo(-0.42, -0.42);
+  triShape.lineTo(0.42, -0.42);
+  triShape.lineTo(-0.42, 0.42);
+  triShape.closePath();
+  buildBatch(triangles, new THREE.ShapeGeometry(triShape), 0.012);
+  buildBatch(rings, new THREE.RingGeometry(0.24, 0.42, 24), 0.012);
+
+  baseMat.dispose();
+  return group;
+}
+
+export function createBauhausDraftingTableProps(boardSize: number): THREE.Group {
+  const group = new THREE.Group();
+  const half = boardSize / 2;
+
+  // 1. Matte charcoal architectural cutting mat surrounding the 75x75 cyanotype sheet
+  const cuttingMat = new THREE.Mesh(
+    new THREE.BoxGeometry(boardSize + 4.4, 0.9, boardSize + 4.4),
+    new THREE.MeshStandardMaterial({
+      color: 0x1e2430,
+      roughness: 0.88,
+      metalness: 0.08,
+    }),
+  );
+  cuttingMat.position.set(0, -0.72, 0);
+  cuttingMat.receiveShadow = true;
+  group.add(cuttingMat);
+
+  // 2. Warm oak architect drafting table slab extending underneath
+  const oakTable = new THREE.Mesh(
+    new THREE.BoxGeometry(boardSize + 24, 1.4, boardSize + 24),
+    new THREE.MeshStandardMaterial({
+      color: 0x8b5e3c,
+      roughness: 0.72,
+      metalness: 0.06,
+    }),
+  );
+  oakTable.position.set(0, -1.85, 0);
+  oakTable.receiveShadow = true;
+  group.add(oakTable);
+
+  // 3. Four masking-tape drafting tabs pinning the 75x75 blueprint corners to the cutting mat
+  const tapeMat = new THREE.MeshStandardMaterial({
+    color: 0xf4efe6,
+    roughness: 0.78,
+    metalness: 0.02,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const tapeOffsets: [number, number, number][] = [
+    [-half - 0.1, -half - 0.1, Math.PI / 4],
+    [half + 0.1, -half - 0.1, -Math.PI / 4],
+    [-half - 0.1, half + 0.1, -Math.PI / 4],
+    [half + 0.1, half + 0.1, Math.PI / 4],
+  ];
+  for (const [tx, tz, rot] of tapeOffsets) {
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.03, 0.85), tapeMat);
+    tape.position.set(tx, 0.022, tz);
+    tape.rotation.y = rot;
+    tape.receiveShadow = true;
+    group.add(tape);
+  }
+
+  // 4. Oversized Architect T-Square along the West edge of the blueprint sheet
+  const tSquareGroup = new THREE.Group();
+  const mahoganyMat = new THREE.MeshStandardMaterial({
+    color: 0x5c2c1d,
+    roughness: 0.48,
+    metalness: 0.12,
+  });
+  const mapleMat = new THREE.MeshStandardMaterial({
+    color: 0xe6d3b3,
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xd97706,
+    roughness: 0.28,
+    metalness: 0.82,
+  });
+
+  const tHead = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 12.5), mahoganyMat);
+  tHead.position.set(-half - 1.5, 0.12, 0);
+  tHead.castShadow = true;
+  tHead.receiveShadow = true;
+  tSquareGroup.add(tHead);
+
+  const tBlade = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.18, boardSize - 4), mapleMat);
+  tBlade.position.set(-half - 1.25, 0.05, 0);
+  tBlade.castShadow = true;
+  tBlade.receiveShadow = true;
+  tSquareGroup.add(tBlade);
+
+  const tBrass = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, boardSize - 4), brassMat);
+  tBrass.position.set(-half - 0.68, 0.05, 0);
+  tSquareGroup.add(tBrass);
+  group.add(tSquareGroup);
+
+  // 5. Bauhaus Yellow 30-60 Drafting Set Square resting on the East table margin
+  const triGeoShape = new THREE.Shape();
+  triGeoShape.moveTo(0, 0);
+  triGeoShape.lineTo(7.2, 0);
+  triGeoShape.lineTo(0, 12.4);
+  triGeoShape.closePath();
+
+  const innerHole = new THREE.Path();
+  innerHole.moveTo(1.5, 1.5);
+  innerHole.lineTo(4.0, 1.5);
+  innerHole.lineTo(1.5, 6.2);
+  innerHole.closePath();
+  triGeoShape.holes.push(innerHole);
+
+  const setSquareGeo = new THREE.ExtrudeGeometry(triGeoShape, {
+    depth: 0.22,
+    bevelEnabled: false,
+  });
+  const setSquare = new THREE.Mesh(
+    setSquareGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.34,
+      metalness: 0.12,
+      transparent: true,
+      opacity: 0.9,
+    }),
+  );
+  setSquare.rotation.x = -Math.PI / 2;
+  setSquare.rotation.z = 0.28;
+  setSquare.position.set(half + 2.6, 0.02, 18);
+  setSquare.castShadow = true;
+  group.add(setSquare);
+
+  // 6. Red Bauhaus Carpenter Pencil & Blue Blueprint Tube along the East & South margins
+  const pencilBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.28, 9.5, 6),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42 }),
+  );
+  pencilBody.rotation.x = Math.PI / 2;
+  pencilBody.rotation.z = -0.22;
+  pencilBody.position.set(half + 4.4, 0.15, -14);
+  pencilBody.castShadow = true;
+  group.add(pencilBody);
+
+  const pencilTip = new THREE.Mesh(
+    new THREE.ConeGeometry(0.28, 1.1, 6),
+    mapleMat,
+  );
+  pencilTip.rotation.x = -Math.PI / 2;
+  pencilTip.rotation.z = 0.22;
+  pencilTip.position.set(half + 3.25, 0.15, -19.2);
+  group.add(pencilTip);
+
+  const rolledTube = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.15, 1.15, 16, 20),
+    new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45, metalness: 0.15 }),
+  );
+  rolledTube.rotation.z = Math.PI / 2;
+  rolledTube.position.set(-14, 0.2, half + 3.8);
+  rolledTube.castShadow = true;
+  group.add(rolledTube);
+
+  return group;
 }

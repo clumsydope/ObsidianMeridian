@@ -1,4 +1,8 @@
 import {
+  BAUHAUS_GRID_SIZE,
+  BAUHAUS_SPAWN_X,
+  BAUHAUS_SPAWN_Z,
+  BauhausShapePlacement,
   BiomeId,
   GRID_SIZE,
   GridCoord,
@@ -126,9 +130,9 @@ export const MEADOW_PORTALS: LevelPortalDefinition[] = [
   {
     id: 'level-07',
     index: 7,
-    name: 'Sunbeam Terrace',
+    name: 'Sunbeam Crossing',
     sector: 'North-West Knoll',
-    summary: 'Sun-drenched stepped clover ridge prepared for upcoming spatial challenges.',
+    summary: 'Climb meadow terraces to press the blue H3 switch, extend the red bridge across the recessed river, and reach B2.',
     gridX: 10,
     gridZ: 12,
     accentHex: '#FACC15',
@@ -141,7 +145,7 @@ export const MEADOW_PORTALS: LevelPortalDefinition[] = [
     index: 8,
     name: 'Butterfly Conservatory',
     sector: 'West Wildflower Field',
-    summary: 'Breezy petal clearing frequented by meadow butterflies; puzzle chamber ready.',
+    summary: 'Slide 2×1 and 3×1 floating beams along X, Y, and Z inside the glass conservatory to free the Butterfly Core cube.',
     gridX: 7,
     gridZ: 25,
     accentHex: '#38BDF8',
@@ -154,7 +158,7 @@ export const MEADOW_PORTALS: LevelPortalDefinition[] = [
     index: 9,
     name: 'Dewdrop Hollow',
     sector: 'South-West Basin',
-    summary: 'Mossy sunken courtyard beneath blooming meadow lilies; level container wired.',
+    summary: 'Climb a terraced 9×17 meadow grass island floating in the void from H16 to target tile D3.',
     gridX: 12,
     gridZ: 40,
     accentHex: '#EC4899',
@@ -167,7 +171,7 @@ export const MEADOW_PORTALS: LevelPortalDefinition[] = [
     index: 10,
     name: 'Clover Citadel',
     sector: 'South-East Rise',
-    summary: 'Elevated limestone keep overlooking the sunny grass plateau; ready for puzzles.',
+    summary: 'Board the red transport platform at C18 to ferry west and north around the recessed water channel, then enter target tile C3 from the north.',
     gridX: 35,
     gridZ: 40,
     accentHex: '#84CC16',
@@ -175,11 +179,110 @@ export const MEADOW_PORTALS: LevelPortalDefinition[] = [
     biome: 'sunny-meadow',
     kind: 'level',
   },
+  {
+    id: 'portal-to-bauhaus',
+    index: 0,
+    name: 'Bauhaus Atelier Gate',
+    sector: 'South Meadow Edge',
+    summary: 'Cross the southern drafting arch into a 75×75 Bauhaus architectural blueprint table.',
+    gridX: 25,
+    gridZ: 46,
+    accentHex: '#2563EB',
+    emblem: 'arch',
+    biome: 'sunny-meadow',
+    kind: 'biome-transfer',
+    targetBiome: 'bauhaus-blueprint',
+    targetSpawn: { x: 37, z: 7 },
+  },
+];
+
+export const BAUHAUS_PORTALS: LevelPortalDefinition[] = [
+  {
+    id: 'portal-to-meadow',
+    index: 0,
+    name: 'Sunny Meadow Gate',
+    sector: 'North Drafting Margin',
+    summary: 'Return north from the 75×75 Bauhaus drafting table back to the 50×50 Sunny Meadow.',
+    gridX: 37,
+    gridZ: 4,
+    accentHex: '#4ADE80',
+    emblem: 'arch',
+    biome: 'bauhaus-blueprint',
+    kind: 'biome-transfer',
+    targetBiome: 'sunny-meadow',
+    targetSpawn: { x: 25, z: 44 },
+  },
+  {
+    id: 'level-11',
+    index: 11,
+    name: 'Dessau Cantilever',
+    sector: 'North Red Axis',
+    summary: 'Primary-red cantilevered pavilion anchored along the upper drafting spine.',
+    gridX: 37,
+    gridZ: 15,
+    accentHex: '#DC2626',
+    emblem: 'arch',
+    biome: 'bauhaus-blueprint',
+    kind: 'level',
+  },
+  {
+    id: 'level-12',
+    index: 12,
+    name: 'Kandinsky Triad',
+    sector: 'East Yellow Quadrant',
+    summary: 'Asymmetric yellow drafting station balancing triangles, squares, and circles.',
+    gridX: 61,
+    gridZ: 31,
+    accentHex: '#FACC15',
+    emblem: 'prism',
+    biome: 'bauhaus-blueprint',
+    kind: 'level',
+  },
+  {
+    id: 'level-13',
+    index: 13,
+    name: 'Gropius Glassworks',
+    sector: 'South-East Cobalt Grid',
+    summary: 'Curtain-wall maquette courtyard aligned on modular 5-unit blueprint ticks.',
+    gridX: 56,
+    gridZ: 60,
+    accentHex: '#38BDF8',
+    emblem: 'ring',
+    biome: 'bauhaus-blueprint',
+    kind: 'level',
+  },
+  {
+    id: 'level-14',
+    index: 14,
+    name: 'Weimar Loom',
+    sector: 'South-West Vellum Hall',
+    summary: 'Interlocking Bauhaus textile grid composed in ivory, crimson, and charcoal ink.',
+    gridX: 17,
+    gridZ: 59,
+    accentHex: '#F4EFE6',
+    emblem: 'gate',
+    biome: 'bauhaus-blueprint',
+    kind: 'level',
+  },
+  {
+    id: 'level-15',
+    index: 15,
+    name: 'Modulus Axis',
+    sector: 'West Charcoal Bay',
+    summary: 'Stepped proportional ruler monument measuring the western architectural wing.',
+    gridX: 13,
+    gridZ: 28,
+    accentHex: '#EF4444',
+    emblem: 'obelisk',
+    biome: 'bauhaus-blueprint',
+    kind: 'level',
+  },
 ];
 
 export const ALL_LEVEL_PORTALS: LevelPortalDefinition[] = [
   ...TWILIGHT_PORTALS.filter((p) => p.kind === 'level'),
   ...MEADOW_PORTALS.filter((p) => p.kind === 'level'),
+  ...BAUHAUS_PORTALS.filter((p) => p.kind === 'level'),
 ];
 
 function createSeededRandom(seed: number): () => number {
@@ -190,16 +293,20 @@ function createSeededRandom(seed: number): () => number {
   };
 }
 
-export function gridToWorld(gridX: number, gridZ: number): { x: number; z: number } {
-  const halfOffset = (GRID_SIZE - 1) / 2;
+export function gridToWorld(
+  gridX: number,
+  gridZ: number,
+  size = GRID_SIZE,
+): { x: number; z: number } {
+  const halfOffset = (size - 1) / 2;
   return {
     x: gridX - halfOffset,
     z: gridZ - halfOffset,
   };
 }
 
-export function inGridBounds(gridX: number, gridZ: number): boolean {
-  return gridX >= 0 && gridX < GRID_SIZE && gridZ >= 0 && gridZ < GRID_SIZE;
+export function inGridBounds(gridX: number, gridZ: number, size = GRID_SIZE): boolean {
+  return gridX >= 0 && gridX < size && gridZ >= 0 && gridZ < size;
 }
 
 function carveOrthogonalPath(
@@ -209,12 +316,13 @@ function carveOrthogonalPath(
   endX: number,
   endZ: number,
   horizontalFirst: boolean,
+  size = GRID_SIZE,
 ): void {
   let cx = startX;
   let cz = startZ;
 
   const markPath = (x: number, z: number) => {
-    if (inGridBounds(x, z) && tiles[z][x] === 'basalt') {
+    if (inGridBounds(x, z, size) && tiles[z][x] === 'basalt') {
       tiles[z][x] = 'path';
     }
   };
@@ -243,6 +351,9 @@ function carveOrthogonalPath(
 export function buildWorldGrid(biome: BiomeId = 'twilight-basalt'): WorldGridData {
   if (biome === 'sunny-meadow') {
     return buildSunnyMeadowGrid();
+  }
+  if (biome === 'bauhaus-blueprint') {
+    return buildBauhausBlueprintGrid();
   }
   return buildTwilightBasaltGrid();
 }
@@ -450,6 +561,7 @@ function buildSunnyMeadowGrid(): WorldGridData {
   carveOrthogonalPath(tiles, SPAWN_GRID_X - 2, SPAWN_GRID_Z, 7, 25, true);
   carveOrthogonalPath(tiles, SPAWN_GRID_X - 2, SPAWN_GRID_Z + 2, 12, 40, true);
   carveOrthogonalPath(tiles, SPAWN_GRID_X + 2, SPAWN_GRID_Z + 2, 35, 40, false);
+  carveOrthogonalPath(tiles, SPAWN_GRID_X, SPAWN_GRID_Z + 2, 25, 46, false);
 
   // Scenic cross-paths
   carveOrthogonalPath(tiles, 25, 14, 15, 14, true);
@@ -607,6 +719,181 @@ function buildSunnyMeadowGrid(): WorldGridData {
   };
 }
 
+function buildBauhausBlueprintGrid(): WorldGridData {
+  const size = BAUHAUS_GRID_SIZE; // 75x75
+  const tiles: TileType[][] = Array.from({ length: size }, () =>
+    Array.from({ length: size }, () => 'basalt' as TileType),
+  );
+  const tileHeights: number[][] = Array.from({ length: size }, () =>
+    Array.from({ length: size }, () => 0),
+  );
+
+  // 1. Central Bauhaus Drafting Plaza (7x7 modular architectural plinth at 37,37)
+  for (let dz = -3; dz <= 3; dz++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      tiles[BAUHAUS_SPAWN_Z + dz][BAUHAUS_SPAWN_X + dx] = 'plaza';
+    }
+  }
+
+  // 2. Crisp orthogonal architectural floor-plan axes connecting all 6 Bauhaus portals
+  carveOrthogonalPath(tiles, BAUHAUS_SPAWN_X, BAUHAUS_SPAWN_Z - 3, 37, 4, false, size);
+  carveOrthogonalPath(tiles, BAUHAUS_SPAWN_X + 3, BAUHAUS_SPAWN_Z, 61, 31, true, size);
+  carveOrthogonalPath(tiles, BAUHAUS_SPAWN_X + 3, BAUHAUS_SPAWN_Z + 3, 56, 60, false, size);
+  carveOrthogonalPath(tiles, BAUHAUS_SPAWN_X - 3, BAUHAUS_SPAWN_Z + 3, 17, 59, true, size);
+  carveOrthogonalPath(tiles, BAUHAUS_SPAWN_X - 3, BAUHAUS_SPAWN_Z - 1, 13, 28, false, size);
+
+  // Asymmetric Mondrian-style perimeter & cross-drafting corridors
+  carveOrthogonalPath(tiles, 37, 15, 61, 15, true, size);
+  carveOrthogonalPath(tiles, 61, 15, 61, 31, false, size);
+  carveOrthogonalPath(tiles, 13, 28, 13, 59, false, size);
+  carveOrthogonalPath(tiles, 13, 59, 17, 59, true, size);
+  carveOrthogonalPath(tiles, 25, 19, 25, 49, false, size);
+  carveOrthogonalPath(tiles, 25, 49, 56, 49, true, size);
+  carveOrthogonalPath(tiles, 49, 21, 49, 60, false, size);
+  carveOrthogonalPath(tiles, 21, 66, 63, 66, true, size);
+
+  // 3. Reserve 3x3 drafting aprons around every Bauhaus portal
+  for (const portal of BAUHAUS_PORTALS) {
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const px = portal.gridX + dx;
+        const pz = portal.gridZ + dz;
+        if (inGridBounds(px, pz, size)) {
+          tiles[pz][px] = dx === 0 && dz === 0 ? 'portal' : 'plaza';
+        }
+      }
+    }
+  }
+
+  const rand = createSeededRandom(19190412); // Bauhaus Weimar 1919
+  const obstacles: ObstaclePlacement[] = [];
+  const bauhausShapes: BauhausShapePlacement[] = [];
+
+  const isClearBauhausTile = (gx: number, gz: number): boolean => {
+    if (!inGridBounds(gx, gz, size) || tiles[gz][gx] !== 'basalt') return false;
+    if (Math.max(Math.abs(gx - BAUHAUS_SPAWN_X), Math.abs(gz - BAUHAUS_SPAWN_Z)) <= 5) {
+      return false;
+    }
+    for (const portal of BAUHAUS_PORTALS) {
+      if (Math.max(Math.abs(gx - portal.gridX), Math.abs(gz - portal.gridZ)) <= 3) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  // Bauhaus primary palette: Signal Red, Cadmium Yellow, Cobalt Blue, Vellum Cream, Charcoal Ink
+  const bauhausColors = ['#DC2626', '#FACC15', '#2563EB', '#F4EFE6', '#1E2430'] as const;
+
+  const tryPlaceBauhausBlock = (
+    gx: number,
+    gz: number,
+    kind: ObstaclePlacement['kind'],
+    height: number,
+    colorHex: string,
+  ): void => {
+    if (!isClearBauhausTile(gx, gz)) return;
+    tiles[gz][gx] = 'obstacle';
+    tileHeights[gz][gx] = height;
+    obstacles.push({
+      gridX: gx,
+      gridZ: gz,
+      kind,
+      height,
+      widthScale: kind === 'stepped-block' ? 0.94 : 0.82,
+      rotationY: 0,
+      colorHex,
+    });
+  };
+
+  // 4. Architectural Maquette Clusters & Climbable Drafting Plinths across the 75x75 sheet
+  const stairClusters: { x: number; z: number; color: string }[] = [
+    { x: 31, z: 31, color: '#DC2626' },
+    { x: 43, z: 31, color: '#FACC15' },
+    { x: 31, z: 43, color: '#2563EB' },
+    { x: 43, z: 43, color: '#F4EFE6' },
+    { x: 20, z: 20, color: '#DC2626' },
+    { x: 54, z: 22, color: '#FACC15' },
+    { x: 54, z: 52, color: '#2563EB' },
+    { x: 22, z: 52, color: '#F4EFE6' },
+    { x: 10, z: 12, color: '#FACC15' },
+    { x: 64, z: 12, color: '#DC2626' },
+    { x: 64, z: 64, color: '#F4EFE6' },
+    { x: 10, z: 64, color: '#2563EB' },
+  ];
+
+  for (const cluster of stairClusters) {
+    tryPlaceBauhausBlock(cluster.x, cluster.z, 'stepped-block', 1.0, '#F4EFE6');
+    tryPlaceBauhausBlock(cluster.x + 1, cluster.z, 'stepped-block', 2.0, cluster.color);
+    tryPlaceBauhausBlock(cluster.x + 1, cluster.z + 1, 'stepped-block', 3.0, '#1E2430');
+    tryPlaceBauhausBlock(cluster.x, cluster.z + 1, 'stepped-block', 2.0, cluster.color);
+    tryPlaceBauhausBlock(cluster.x - 1, cluster.z, 'cairn', 1.5, cluster.color);
+  }
+
+  // Orthogonal Bauhaus wall bars & geometric studio rooms across 75x75 quadrants
+  for (let gz = 2; gz < size - 2; gz++) {
+    for (let gx = 2; gx < size - 2; gx++) {
+      if (!isClearBauhausTile(gx, gz)) continue;
+
+      const onMajorGridLine = (gx % 12 === 0 && gz % 3 !== 0) || (gz % 12 === 0 && gx % 3 !== 0);
+      if (onMajorGridLine && rand() < 0.24) {
+        const isWall = rand() < 0.52;
+        const color = bauhausColors[(gx + gz) % bauhausColors.length];
+        tryPlaceBauhausBlock(
+          gx,
+          gz,
+          isWall ? 'monolith' : 'stepped-block',
+          isWall ? 1.85 + Math.floor(rand() * 2) * 0.6 : 1.0,
+          color,
+        );
+      } else if (rand() < 0.016) {
+        const r = rand();
+        const kind: ObstaclePlacement['kind'] =
+          r < 0.48 ? 'stepped-block' : r < 0.78 ? 'cairn' : 'monolith';
+        const h = kind === 'stepped-block' ? 1.0 : kind === 'cairn' ? 1.4 : 2.1 + rand() * 0.9;
+        const color = bauhausColors[Math.floor(rand() * bauhausColors.length)];
+        tryPlaceBauhausBlock(gx, gz, kind, h, color);
+      } else if (rand() < 0.055) {
+        // Pseudo-2D Bauhaus geometric blueprint floor inlays (circle, square, triangle, ring)
+        const shapes: BauhausShapePlacement['shape'][] = ['circle', 'square', 'triangle', 'ring'];
+        bauhausShapes.push({
+          gridX: gx,
+          gridZ: gz,
+          shape: shapes[(gx * 3 + gz) % shapes.length],
+          colorHex: bauhausColors[(gx + gz * 2) % 4], // Red, Yellow, Blue, Ivory
+          scale: 0.72 + rand() * 0.18,
+          rotationY: Math.floor(rand() * 4) * (Math.PI / 2),
+        });
+      }
+    }
+  }
+
+  const pathCoords: GridCoord[] = [];
+  const plazaCoords: GridCoord[] = [];
+  for (let gz = 0; gz < size; gz++) {
+    for (let gx = 0; gx < size; gx++) {
+      const t = tiles[gz][gx];
+      if (t === 'path') pathCoords.push({ x: gx, z: gz });
+      else if (t === 'plaza') plazaCoords.push({ x: gx, z: gz });
+    }
+  }
+
+  return {
+    biome: 'bauhaus-blueprint',
+    size,
+    spawn: { x: 37, z: 7 },
+    tiles,
+    tileHeights,
+    portals: BAUHAUS_PORTALS,
+    obstacles,
+    lilyPatches: [],
+    bauhausShapes,
+    pathCoords,
+    plazaCoords,
+    pondCoords: [],
+  };
+}
+
 export function getPortalAt(
   portals: LevelPortalDefinition[],
   gridX: number,
@@ -616,6 +903,6 @@ export function getPortalAt(
 }
 
 export function getTileElevation(world: WorldGridData, gridX: number, gridZ: number): number {
-  if (!inGridBounds(gridX, gridZ)) return Infinity;
+  if (!inGridBounds(gridX, gridZ, world.size)) return Infinity;
   return world.tileHeights[gridZ][gridX];
 }

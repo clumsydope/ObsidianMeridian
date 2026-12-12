@@ -61,7 +61,7 @@ const KEY_TO_DIRECTION: Record<string, CardinalDirection> = {
             WebGL Unavailable
           </h2>
           <p class="mt-2 max-w-md text-sm text-slate-400">
-            This browser environment does not support WebGL2 rendering for the 50×50 world.
+            This browser environment does not support WebGL2 rendering for the 3D biome world.
           </p>
         </div>
       }

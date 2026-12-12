@@ -62,9 +62,11 @@ import { LevelPortalDefinition } from '../world/world-types';
           <div class="mt-6">
             <div class="text-xs font-medium text-slate-400 mb-3">
               {{
-                gameState.activeBiome() === 'sunny-meadow'
-                  ? 'Sunny Meadow Level Rooms (5)'
-                  : 'Twilight Plateau Level Rooms (5)'
+                gameState.activeBiome() === 'bauhaus-blueprint'
+                  ? 'Bauhaus Blueprint Level Rooms (5)'
+                  : gameState.activeBiome() === 'sunny-meadow'
+                    ? 'Sunny Meadow Level Rooms (5)'
+                    : 'Twilight Plateau Level Rooms (5)'
               }}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
@@ -118,8 +120,32 @@ export class LevelStubView {
     if (portal.id === 'level-02') {
       return this.gameState.levelTwoCompleted() ? 'Cleared' : 'Playable';
     }
+    if (portal.id === 'level-03') {
+      return this.gameState.levelThreeCompleted() ? 'Cleared' : 'Playable';
+    }
+    if (portal.id === 'level-04') {
+      return this.gameState.levelFourCompleted() ? 'Cleared' : 'Playable';
+    }
+    if (portal.id === 'level-05') {
+      return this.gameState.levelFiveCompleted() ? 'Cleared' : 'Playable';
+    }
     if (portal.id === 'level-06') {
       return this.gameState.levelSixCompleted() ? 'Cleared' : 'Playable';
+    }
+    if (portal.id === 'level-07') {
+      return this.gameState.levelSevenCompleted() ? 'Cleared' : 'Playable';
+    }
+    if (portal.id === 'level-08') {
+      return this.gameState.levelEightCompleted() ? 'Cleared' : 'Playable';
+    }
+    if (portal.id === 'level-09') {
+      return this.gameState.levelNineCompleted() ? 'Cleared' : 'Playable';
+    }
+    if (portal.id === 'level-10') {
+      return this.gameState.levelTenCompleted() ? 'Cleared' : 'Playable';
+    }
+    if (portal.id === 'level-14') {
+      return this.gameState.levelFourteenCompleted() ? 'Cleared' : 'Playable';
     }
     return this.gameState.discoveredPortalIds().has(portal.id) ? 'Visited' : 'Empty Room';
   }

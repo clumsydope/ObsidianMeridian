@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHubBrainCubeMesh } from '../levels/brain-textures';
+import { createHubButterflyCubeMesh } from '../levels/butterfly-textures';
 import { createLambertDiceMesh } from '../levels/dice-textures';
 import { createHubHoneycombCubeMesh } from '../levels/honeycomb-textures';
+import { createHubTwilightZenithCubeMesh } from '../levels/twilight-zenith-textures';
+import { createHubWeimarTextileCubeMesh } from '../levels/weimar-textile-textures';
 import {
   getPortalAt,
   getTileElevation,
@@ -10,6 +13,8 @@ import {
   inGridBounds,
 } from '../world/world-map';
 import {
+  BAUHAUS_SPAWN_X,
+  BAUHAUS_SPAWN_Z,
   BiomeId,
   CardinalDirection,
   GridCoord,
@@ -20,6 +25,8 @@ import {
 } from '../world/world-types';
 import {
   ButterflyRig,
+  createBauhausDraftingTableProps,
+  createBauhausFloorInlays,
   createMeadowButterflies,
   createMeadowLilyGroup,
   createPlayerCubeGroup,
@@ -30,6 +37,7 @@ import {
 } from './procedural-meshes';
 import {
   createBasaltGridTextures,
+  createBauhausBlueprintTextures,
   createContactShadowTexture,
   createGrassGridTextures,
 } from './procedural-textures';
@@ -87,6 +95,9 @@ export class WorldSceneEngine {
   private diceSkinMesh!: THREE.Mesh;
   private brainSkinMesh!: THREE.Mesh;
   private honeycombSkinMesh!: THREE.Mesh;
+  private butterflySkinMesh!: THREE.Mesh;
+  private weimarSkinMesh!: THREE.Mesh;
+  private zenithSkinMesh!: THREE.Mesh;
   private contactShadow!: THREE.Mesh;
   private readonly accumulatedQuat = new THREE.Quaternion();
   private readonly deltaQuat = new THREE.Quaternion();
@@ -110,6 +121,8 @@ export class WorldSceneEngine {
   // Camera tracking state (pre-allocated to avoid GC in loop)
   private currentTarget = new THREE.Vector3();
   private desiredTarget = new THREE.Vector3();
+  private currentCameraOffset = CAMERA_OFFSET.clone();
+  private desiredCameraOffset = CAMERA_OFFSET.clone();
   private currentZoomHalfHeight = DEFAULT_ZOOM_HALF_HEIGHT;
   private desiredZoomHalfHeight = DEFAULT_ZOOM_HALF_HEIGHT;
 
@@ -225,7 +238,22 @@ export class WorldSceneEngine {
   }
 
   private applyBiomeLighting(biome: BiomeId): void {
-    if (biome === 'sunny-meadow') {
+    if (biome === 'bauhaus-blueprint') {
+      const studioColor = new THREE.Color(0x2d241e);
+      this.scene.background = studioColor;
+      this.scene.fog = new THREE.FogExp2(0x2d241e, 0.0012);
+      this.renderer.toneMappingExposure = 1.08;
+
+      this.hemiLight.color.setHex(0xf8fafc);
+      this.hemiLight.groundColor.setHex(0x64748b);
+      this.hemiLight.intensity = 1.55;
+
+      this.sunLight.color.setHex(0xfffbeb);
+      this.sunLight.intensity = 2.05;
+
+      this.rimLight.color.setHex(0xdbeafe);
+      this.rimLight.intensity = 0.65;
+    } else if (biome === 'sunny-meadow') {
       const skyColor = new THREE.Color(0x87ceeb);
       this.scene.background = skyColor;
       this.scene.fog = new THREE.FogExp2(0x9be0fb, 0.0068);
@@ -280,48 +308,74 @@ export class WorldSceneEngine {
     this.disposeBiomeGroup();
 
     const isMeadow = this.world.biome === 'sunny-meadow';
+    const isBauhaus = this.world.biome === 'bauhaus-blueprint';
+    const style: 'twilight' | 'meadow' | 'bauhaus' = isBauhaus
+      ? 'bauhaus'
+      : isMeadow
+        ? 'meadow'
+        : 'twilight';
+    const boardSize = this.world.size;
     const maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy();
 
-    // 1. Extended outer horizon basin
-    const basin = new THREE.Mesh(
-      new THREE.PlaneGeometry(240, 240),
-      new THREE.MeshStandardMaterial({
-        color: isMeadow ? 0x3b7a36 : 0x0a0e16,
-        roughness: 0.95,
-        metalness: 0.04,
-      }),
-    );
-    basin.rotation.x = -Math.PI / 2;
-    basin.position.y = -2.2;
-    basin.receiveShadow = true;
-    this.worldContentGroup.add(basin);
+    // 1. Extended outer horizon / Architectural drafting table surround
+    if (isBauhaus) {
+      const studioFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(300, 300),
+        new THREE.MeshStandardMaterial({
+          color: 0x1c1714,
+          roughness: 0.96,
+          metalness: 0.02,
+        }),
+      );
+      studioFloor.rotation.x = -Math.PI / 2;
+      studioFloor.position.y = -3.2;
+      studioFloor.receiveShadow = true;
+      this.worldContentGroup.add(studioFloor);
 
-    // Outer stepped cliff/embankment apron
-    const cliffBase = new THREE.Mesh(
-      new THREE.BoxGeometry(53.2, 2.2, 53.2),
-      new THREE.MeshStandardMaterial({
-        color: isMeadow ? 0x2e5e2b : 0x131924,
-        roughness: 0.9,
-        metalness: isMeadow ? 0.04 : 0.08,
-      }),
-    );
-    cliffBase.position.y = -1.16;
-    cliffBase.receiveShadow = true;
-    this.worldContentGroup.add(cliffBase);
+      this.worldContentGroup.add(createBauhausDraftingTableProps(boardSize));
+    } else {
+      const basin = new THREE.Mesh(
+        new THREE.PlaneGeometry(240, 240),
+        new THREE.MeshStandardMaterial({
+          color: isMeadow ? 0x3b7a36 : 0x0a0e16,
+          roughness: 0.95,
+          metalness: 0.04,
+        }),
+      );
+      basin.rotation.x = -Math.PI / 2;
+      basin.position.y = -2.2;
+      basin.receiveShadow = true;
+      this.worldContentGroup.add(basin);
 
-    // 2. Main 50x50 grid plateau
-    const { colorMap, roughnessMap } = isMeadow
-      ? createGrassGridTextures(maxAnisotropy)
-      : createBasaltGridTextures(maxAnisotropy);
+      // Outer stepped cliff/embankment apron
+      const cliffBase = new THREE.Mesh(
+        new THREE.BoxGeometry(boardSize + 3.2, 2.2, boardSize + 3.2),
+        new THREE.MeshStandardMaterial({
+          color: isMeadow ? 0x2e5e2b : 0x131924,
+          roughness: 0.9,
+          metalness: isMeadow ? 0.04 : 0.08,
+        }),
+      );
+      cliffBase.position.y = -1.16;
+      cliffBase.receiveShadow = true;
+      this.worldContentGroup.add(cliffBase);
+    }
+
+    // 2. Main grid plateau (50x50 or 75x75 Bauhaus blueprint sheet)
+    const { colorMap, roughnessMap } = isBauhaus
+      ? createBauhausBlueprintTextures(maxAnisotropy)
+      : isMeadow
+        ? createGrassGridTextures(maxAnisotropy)
+        : createBasaltGridTextures(maxAnisotropy);
     this.biomeTextures.push(colorMap, roughnessMap);
 
     const plateau = new THREE.Mesh(
-      new THREE.BoxGeometry(50, 1.2, 50),
+      new THREE.BoxGeometry(boardSize, 1.2, boardSize),
       new THREE.MeshStandardMaterial({
         map: colorMap,
         roughnessMap,
-        roughness: isMeadow ? 0.88 : 0.85,
-        metalness: isMeadow ? 0.03 : 0.12,
+        roughness: isBauhaus ? 0.88 : isMeadow ? 0.88 : 0.85,
+        metalness: isBauhaus ? 0.02 : isMeadow ? 0.03 : 0.12,
       }),
     );
     plateau.position.y = -0.6;
@@ -330,28 +384,39 @@ export class WorldSceneEngine {
 
     // Perimeter rim highlight
     const borderLines = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(50.04, 0.04, 50.04)),
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(boardSize + 0.04, 0.04, boardSize + 0.04)),
       new THREE.LineBasicMaterial({
-        color: isMeadow ? 0xfef08a : 0xf59e0b,
+        color: isBauhaus ? 0xf8fafc : isMeadow ? 0xfef08a : 0xf59e0b,
         transparent: true,
-        opacity: isMeadow ? 0.35 : 0.24,
+        opacity: isBauhaus ? 0.55 : isMeadow ? 0.35 : 0.24,
       }),
     );
     borderLines.position.y = 0.015;
     this.worldContentGroup.add(borderLines);
 
     // 3. Central Spawn Plaza Marker
-    const spawnWorld = gridToWorld(SPAWN_GRID_X, SPAWN_GRID_Z);
-    this.worldContentGroup.add(createSpawnPlazaMarker(spawnWorld.x, spawnWorld.z));
+    const plazaGridX = isBauhaus ? BAUHAUS_SPAWN_X : SPAWN_GRID_X;
+    const plazaGridZ = isBauhaus ? BAUHAUS_SPAWN_Z : SPAWN_GRID_Z;
+    const spawnWorld = gridToWorld(plazaGridX, plazaGridZ, boardSize);
+    this.worldContentGroup.add(createSpawnPlazaMarker(spawnWorld.x, spawnWorld.z, style));
 
-    // 4. Instanced Stone Walkways
+    // 3b. Pseudo-2D Bauhaus Geometric Blueprint Inlays
+    if (isBauhaus && (this.world.bauhausShapes?.length ?? 0) > 0) {
+      this.worldContentGroup.add(
+        createBauhausFloorInlays(this.world.bauhausShapes!, (gx, gz) =>
+          gridToWorld(gx, gz, boardSize),
+        ),
+      );
+    }
+
+    // 4. Instanced Stone / Vellum Walkways
     const pathTiles = this.world.pathCoords;
     if (pathTiles.length > 0) {
-      const slabGeo = new THREE.BoxGeometry(0.9, 0.036, 0.9);
+      const slabGeo = new THREE.BoxGeometry(0.9, isBauhaus ? 0.028 : 0.036, 0.9);
       const slabMat = new THREE.MeshStandardMaterial({
-        color: isMeadow ? 0xd6d3cd : 0x313a4b,
-        roughness: 0.78,
-        metalness: isMeadow ? 0.06 : 0.14,
+        color: isBauhaus ? 0xffffff : isMeadow ? 0xd6d3cd : 0x313a4b,
+        roughness: isBauhaus ? 0.84 : 0.78,
+        metalness: isBauhaus ? 0.03 : isMeadow ? 0.06 : 0.14,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -362,15 +427,17 @@ export class WorldSceneEngine {
       const dummy = new THREE.Object3D();
       const tint = new THREE.Color();
       pathTiles.forEach((coord, i) => {
-        const w = gridToWorld(coord.x, coord.z);
-        dummy.position.set(w.x, 0.018, w.z);
+        const w = gridToWorld(coord.x, coord.z, boardSize);
+        dummy.position.set(w.x, isBauhaus ? 0.014 : 0.018, w.z);
         dummy.rotation.set(0, ((coord.x + coord.z) % 2) * (Math.PI / 2), 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         pathInstanced.setMatrixAt(i, dummy.matrix);
 
         const shade = 0.92 + ((coord.x * 13 + coord.z * 7) % 11) * 0.016;
-        if (isMeadow) {
+        if (isBauhaus) {
+          tint.setRGB(0.95 * shade, 0.93 * shade, 0.89 * shade);
+        } else if (isMeadow) {
           tint.setRGB(0.84 * shade, 0.82 * shade, 0.75 * shade);
         } else {
           tint.setRGB(0.22 * shade, 0.26 * shade, 0.34 * shade);
@@ -389,8 +456,8 @@ export class WorldSceneEngine {
       const pillarGeo = new THREE.BoxGeometry(1, 1, 1);
       const pillarMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        roughness: isMeadow ? 0.8 : 0.78,
-        metalness: isMeadow ? 0.06 : 0.18,
+        roughness: isBauhaus ? 0.56 : isMeadow ? 0.8 : 0.78,
+        metalness: isBauhaus ? 0.06 : isMeadow ? 0.06 : 0.18,
       });
       const obstacleMesh = new THREE.InstancedMesh(pillarGeo, pillarMat, obstacles.length);
       obstacleMesh.castShadow = true;
@@ -399,9 +466,9 @@ export class WorldSceneEngine {
       const cairns = obstacles.filter((o) => o.kind === 'cairn');
       const lanternGeo = new THREE.BoxGeometry(0.32, 0.16, 0.32);
       const lanternMat = new THREE.MeshStandardMaterial({
-        color: isMeadow ? 0xfef08a : 0xfbbf24,
-        emissive: isMeadow ? 0xfacc15 : 0xf59e0b,
-        emissiveIntensity: 1.3,
+        color: isBauhaus ? 0xfacc15 : isMeadow ? 0xfef08a : 0xfbbf24,
+        emissive: isBauhaus ? 0xf59e0b : isMeadow ? 0xfacc15 : 0xf59e0b,
+        emissiveIntensity: isBauhaus ? 0.65 : 1.3,
         roughness: 0.2,
       });
       const lanternMesh =
@@ -412,14 +479,16 @@ export class WorldSceneEngine {
       let cairnIdx = 0;
 
       obstacles.forEach((obs, i) => {
-        const w = gridToWorld(obs.gridX, obs.gridZ);
+        const w = gridToWorld(obs.gridX, obs.gridZ, boardSize);
         dummy.position.set(w.x, obs.height / 2, w.z);
         dummy.rotation.set(0, obs.rotationY, 0);
         dummy.scale.set(obs.widthScale, obs.height, obs.widthScale);
         dummy.updateMatrix();
         obstacleMesh.setMatrixAt(i, dummy.matrix);
 
-        if (isMeadow) {
+        if (isBauhaus) {
+          tint.set(obs.colorHex ?? '#F4EFE6');
+        } else if (isMeadow) {
           if (obs.kind === 'stepped-block') {
             if (obs.height >= 2.8) tint.setHex(0x86efac);
             else if (obs.height >= 1.8) tint.setHex(0x4ade80);
@@ -468,31 +537,35 @@ export class WorldSceneEngine {
       const lilyGroup = createMeadowLilyGroup(
         this.world.lilyPatches,
         this.world.pondCoords,
-        gridToWorld,
+        (gx, gz) => gridToWorld(gx, gz, boardSize),
       );
       this.worldContentGroup.add(lilyGroup);
 
-      const butterflies = createMeadowButterflies(this.world.lilyPatches, gridToWorld);
+      const butterflies = createMeadowButterflies(this.world.lilyPatches, (gx, gz) =>
+        gridToWorld(gx, gz, boardSize),
+      );
       this.butterflyRigs = butterflies.rigs;
       this.worldContentGroup.add(butterflies.group);
     }
 
     // 7. Biome Portals & Sky Sun
     this.portalRigs = this.world.portals.map((portal) => {
-      const w = gridToWorld(portal.gridX, portal.gridZ);
-      const rig = createPortalShrine(portal, w.x, w.z, maxAnisotropy, isMeadow);
+      const w = gridToWorld(portal.gridX, portal.gridZ, boardSize);
+      const rig = createPortalShrine(portal, w.x, w.z, maxAnisotropy, style);
       this.worldContentGroup.add(rig.group);
       return rig;
     });
 
-    this.worldContentGroup.add(
-      createTwilightSunRig(new THREE.Vector3(28, 34, 18), isMeadow),
-    );
+    if (!isBauhaus) {
+      this.worldContentGroup.add(
+        createTwilightSunRig(new THREE.Vector3(28, 34, 18), isMeadow),
+      );
+    }
   }
 
   private initPlayerRig(): void {
     const maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    const startWorld = gridToWorld(this.gridX, this.gridZ);
+    const startWorld = gridToWorld(this.gridX, this.gridZ, this.world.size);
 
     this.rollPivot = new THREE.Group();
     this.rollPivot.position.set(startWorld.x, 0, startWorld.z);
@@ -520,6 +593,24 @@ export class WorldSceneEngine {
     this.honeycombSkinMesh.visible = false;
     this.playerTextures.push(...honeycomb.textures);
     this.cubeGroup.add(this.honeycombSkinMesh);
+
+    const butterfly = createHubButterflyCubeMesh(maxAnisotropy);
+    this.butterflySkinMesh = butterfly.mesh;
+    this.butterflySkinMesh.visible = false;
+    this.playerTextures.push(...butterfly.textures);
+    this.cubeGroup.add(this.butterflySkinMesh);
+
+    const weimar = createHubWeimarTextileCubeMesh(maxAnisotropy);
+    this.weimarSkinMesh = weimar.mesh;
+    this.weimarSkinMesh.visible = false;
+    this.playerTextures.push(...weimar.textures);
+    this.cubeGroup.add(this.weimarSkinMesh);
+
+    const zenith = createHubTwilightZenithCubeMesh(maxAnisotropy);
+    this.zenithSkinMesh = zenith.mesh;
+    this.zenithSkinMesh.visible = false;
+    this.playerTextures.push(...zenith.textures);
+    this.cubeGroup.add(this.zenithSkinMesh);
 
     this.rollPivot.add(this.cubeGroup);
     this.scene.add(this.rollPivot);
@@ -554,14 +645,14 @@ export class WorldSceneEngine {
       h,
       -h,
       0.1,
-      220,
+      260,
     );
 
-    const startWorld = gridToWorld(this.gridX, this.gridZ);
+    const startWorld = gridToWorld(this.gridX, this.gridZ, this.world.size);
     this.currentTarget.set(startWorld.x, 0, startWorld.z);
     this.desiredTarget.copy(this.currentTarget);
 
-    this.camera.position.copy(this.currentTarget).add(CAMERA_OFFSET);
+    this.camera.position.copy(this.currentTarget).add(this.currentCameraOffset);
     this.camera.lookAt(this.currentTarget);
     this.camera.updateProjectionMatrix();
   }
@@ -639,7 +730,7 @@ export class WorldSceneEngine {
     this.rollStartY = surfaceY;
     this.rollEndY = surfaceY;
 
-    const w = gridToWorld(this.gridX, this.gridZ);
+    const w = gridToWorld(this.gridX, this.gridZ, this.world.size);
     this.rollPivot.quaternion.identity();
     this.rollPivot.position.set(w.x, surfaceY, w.z);
     this.cubeGroup.position.set(0, 0.5, 0);
@@ -650,6 +741,12 @@ export class WorldSceneEngine {
     this.desiredTarget.copy(this.currentTarget);
 
     if (biomeChanged) {
+      this.desiredCameraOffset.copy(CAMERA_OFFSET);
+      this.desiredZoomHalfHeight = THREE.MathUtils.clamp(
+        this.desiredZoomHalfHeight,
+        MIN_ZOOM_HALF_HEIGHT,
+        MAX_ZOOM_HALF_HEIGHT,
+      );
       this.applyBiomeLighting(world.biome);
       this.rebuildBiomeGeometry();
       if (!this.isSoftwareGl) {
@@ -670,6 +767,9 @@ export class WorldSceneEngine {
     this.diceSkinMesh.visible = skin === 'mahjong-dice';
     this.brainSkinMesh.visible = skin === 'halloween-brain';
     this.honeycombSkinMesh.visible = skin === 'golden-honeycomb';
+    this.butterflySkinMesh.visible = skin === 'butterfly';
+    this.weimarSkinMesh.visible = skin === 'weimar-textile';
+    this.zenithSkinMesh.visible = skin === 'twilight-zenith';
   }
 
   setCanClimbOneUnit(enabled: boolean): void {
@@ -698,16 +798,18 @@ export class WorldSceneEngine {
 
   resetToPlaza(): void {
     if (this.isRolling) return;
-    this.gridX = SPAWN_GRID_X;
-    this.gridZ = SPAWN_GRID_Z;
-    this.rollStartY = 0;
-    this.rollEndY = 0;
-    const w = gridToWorld(this.gridX, this.gridZ);
+    const isBauhaus = this.world.biome === 'bauhaus-blueprint';
+    this.gridX = isBauhaus ? BAUHAUS_SPAWN_X : SPAWN_GRID_X;
+    this.gridZ = isBauhaus ? BAUHAUS_SPAWN_Z : SPAWN_GRID_Z;
+    const surfaceY = getTileElevation(this.world, this.gridX, this.gridZ);
+    this.rollStartY = surfaceY;
+    this.rollEndY = surfaceY;
+    const w = gridToWorld(this.gridX, this.gridZ, this.world.size);
     this.rollPivot.quaternion.identity();
-    this.rollPivot.position.set(w.x, 0, w.z);
+    this.rollPivot.position.set(w.x, surfaceY, w.z);
     this.cubeGroup.position.set(0, 0.5, 0);
-    this.desiredTarget.set(w.x, 0, w.z);
-    this.contactShadow.position.set(w.x, 0.02, w.z);
+    this.desiredTarget.set(w.x, surfaceY, w.z);
+    this.contactShadow.position.set(w.x, surfaceY + 0.02, w.z);
     this.sound.playStepImpact();
     this.callbacks.onStepComplete(this.gridX, this.gridZ, false);
   }
@@ -717,7 +819,7 @@ export class WorldSceneEngine {
     const nextX = this.gridX + dx;
     const nextZ = this.gridZ + dz;
 
-    if (!inGridBounds(nextX, nextZ)) {
+    if (!inGridBounds(nextX, nextZ, this.world.size)) {
       this.triggerBlockedBump(dx, dz, 'Plateau boundary reached');
       return;
     }
@@ -740,11 +842,11 @@ export class WorldSceneEngine {
       return;
     }
 
-    const currentWorld = gridToWorld(this.gridX, this.gridZ);
+    const currentWorld = gridToWorld(this.gridX, this.gridZ, this.world.size);
 
     this.rollStartY = currentY;
     this.rollEndY = targetY;
-    this.currentRollDuration = deltaY > 0.05 ? ROLL_DURATION * 2 : ROLL_DURATION;
+    this.currentRollDuration = deltaY > 0.05 ? ROLL_DURATION / 0.6 : ROLL_DURATION;
 
     this.rollPivot.quaternion.identity();
     this.rollPivot.position.set(currentWorld.x + dx * 0.5, currentY, currentWorld.z + dz * 0.5);
@@ -788,7 +890,7 @@ export class WorldSceneEngine {
     this.deltaQuat.setFromAxisAngle(this.rollAxis, this.rollTargetAngle);
     this.accumulatedQuat.premultiply(this.deltaQuat).normalize();
 
-    const newWorld = gridToWorld(this.gridX, this.gridZ);
+    const newWorld = gridToWorld(this.gridX, this.gridZ, this.world.size);
     this.rollPivot.quaternion.identity();
     this.rollPivot.position.set(newWorld.x, this.rollEndY, newWorld.z);
     this.cubeGroup.position.set(0, 0.5, 0);
@@ -839,7 +941,7 @@ export class WorldSceneEngine {
       this.rollPivot.position.y = interpY;
 
       const { dx, dz } = DIRECTION_DELTAS[this.rollDir];
-      const baseWorld = gridToWorld(this.gridX, this.gridZ);
+      const baseWorld = gridToWorld(this.gridX, this.gridZ, this.world.size);
       const interpX = baseWorld.x + dx * eased;
       const interpZ = baseWorld.z + dz * eased;
       const shadowSurfaceY = t > 0.5 ? this.rollEndY : this.rollStartY;
@@ -890,6 +992,25 @@ export class WorldSceneEngine {
       delta,
     );
 
+    this.currentCameraOffset.x = THREE.MathUtils.damp(
+      this.currentCameraOffset.x,
+      this.desiredCameraOffset.x,
+      6.5,
+      delta,
+    );
+    this.currentCameraOffset.y = THREE.MathUtils.damp(
+      this.currentCameraOffset.y,
+      this.desiredCameraOffset.y,
+      6.5,
+      delta,
+    );
+    this.currentCameraOffset.z = THREE.MathUtils.damp(
+      this.currentCameraOffset.z,
+      this.desiredCameraOffset.z,
+      6.5,
+      delta,
+    );
+
     if (Math.abs(this.currentZoomHalfHeight - this.desiredZoomHalfHeight) > 0.002) {
       this.currentZoomHalfHeight = THREE.MathUtils.damp(
         this.currentZoomHalfHeight,
@@ -900,13 +1021,14 @@ export class WorldSceneEngine {
       this.updateCameraFrustum();
     }
 
-    this.camera.position.copy(this.currentTarget).add(CAMERA_OFFSET);
+    this.camera.position.copy(this.currentTarget).add(this.currentCameraOffset);
     this.camera.lookAt(this.currentTarget);
 
+    const isBauhaus = this.world.biome === 'bauhaus-blueprint';
     this.sunLight.position.set(
-      this.currentTarget.x + 28,
-      34,
-      this.currentTarget.z + 18,
+      this.currentTarget.x + (isBauhaus ? 18 : 28),
+      isBauhaus ? 42 : 34,
+      this.currentTarget.z + (isBauhaus ? 14 : 18),
     );
     this.sunLight.target.position.copy(this.currentTarget);
 

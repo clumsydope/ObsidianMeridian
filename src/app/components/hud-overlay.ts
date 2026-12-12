@@ -27,13 +27,16 @@ interface SkinOption {
             </h1>
             <span
               class="text-xs font-medium whitespace-nowrap"
+              [class.text-sky-300]="gameState.activeBiome() === 'bauhaus-blueprint'"
               [class.text-emerald-400]="gameState.activeBiome() === 'sunny-meadow'"
               [class.text-amber-400]="gameState.activeBiome() === 'twilight-basalt'"
             >
               {{
-                gameState.activeBiome() === 'sunny-meadow'
-                  ? '50×50 Sunny Meadow'
-                  : '50×50 Twilight Plateau'
+                gameState.activeBiome() === 'bauhaus-blueprint'
+                  ? '75×75 Bauhaus Blueprint'
+                  : gameState.activeBiome() === 'sunny-meadow'
+                    ? '50×50 Sunny Meadow'
+                    : '50×50 Twilight Plateau'
               }}
             </span>
           </div>
@@ -100,7 +103,7 @@ interface SkinOption {
                   <mat-icon class="text-slate-500 text-3xl mb-2">flag</mat-icon>
                   <p class="text-sm font-medium text-slate-200">No levels completed yet</p>
                   <p class="mt-1 text-xs text-slate-400">
-                    Clear Roll the Dice, Free the Mind, or Lily Pond Sanctuary to unlock revisiting here.
+                    Clear any Twilight Plateau, Sunny Meadow, or Bauhaus Blueprint level room to revisit it here.
                   </p>
                 </div>
               } @else {
@@ -112,7 +115,7 @@ interface SkinOption {
                   >
                     <div class="min-w-0">
                       <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-400 tabular-nums">
-                        <span>0{{ level.index }}</span>
+                        <span>{{ formatPortalNumber(level.index) }}</span>
                         <span aria-hidden="true">·</span>
                         <span>{{ level.sector }}</span>
                         <span aria-hidden="true">·</span>
@@ -345,6 +348,15 @@ interface SkinOption {
 
                 <button
                   type="button"
+                  (click)="gameState.cycleBiome()"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/35 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-slate-700/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <mat-icon class="text-sm leading-none">layers</mat-icon>
+                  <span>Biome</span>
+                </button>
+
+                <button
+                  type="button"
                   (click)="gameState.requestResetToPlaza()"
                   class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
@@ -394,10 +406,28 @@ export class HudOverlay {
       icon: 'psychology',
     },
     {
+      id: 'twilight-zenith',
+      label: 'Twilight Zenith',
+      unlockHint: 'Clear Level 05 · Zenith Spire',
+      icon: 'terrain',
+    },
+    {
       id: 'golden-honeycomb',
       label: 'Golden Honeycomb',
       unlockHint: 'Clear Level 06 · Lily Pond Sanctuary',
       icon: 'hexagon',
+    },
+    {
+      id: 'butterfly',
+      label: 'Butterfly Cube',
+      unlockHint: 'Clear Level 08 · Butterfly Conservatory',
+      icon: 'flutter_dash',
+    },
+    {
+      id: 'weimar-textile',
+      label: 'Weimar Textile',
+      unlockHint: 'Clear Level 14 · Weimar Loom',
+      icon: 'grid_view',
     },
   ];
 
@@ -435,7 +465,10 @@ export class HudOverlay {
     const skin = this.gameState.equippedHubSkin();
     if (skin === 'mahjong-dice') return 'casino';
     if (skin === 'halloween-brain') return 'psychology';
+    if (skin === 'twilight-zenith') return 'terrain';
     if (skin === 'golden-honeycomb') return 'hexagon';
+    if (skin === 'butterfly') return 'flutter_dash';
+    if (skin === 'weimar-textile') return 'grid_view';
     return 'style';
   }
 }

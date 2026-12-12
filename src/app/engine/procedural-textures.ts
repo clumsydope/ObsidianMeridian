@@ -294,3 +294,131 @@ export function createGrassGridTextures(maxAnisotropy: number): {
 
   return { colorMap, roughnessMap };
 }
+
+export function createBauhausBlueprintTextures(maxAnisotropy: number): {
+  colorMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const size = 1024;
+  const cellsPerRepeat = 5; // 75x75 world uses repeat(15, 15) -> 1024px per 5x5 architectural module
+  const cellPx = size / cellsPerRepeat;
+  const rand = createSeededNoise(19261204); // Dessau opening Dec 4, 1926
+
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = size;
+  colorCanvas.height = size;
+  const cCtx = colorCanvas.getContext('2d');
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rCtx = roughCanvas.getContext('2d');
+
+  if (cCtx && rCtx) {
+    // Classic Prussian architectural cyanotype blueprint paper
+    cCtx.fillStyle = '#153b78';
+    cCtx.fillRect(0, 0, size, size);
+
+    rCtx.fillStyle = '#dcdcdc';
+    rCtx.fillRect(0, 0, size, size);
+
+    // Subtle per-cell architectural module toning
+    for (let row = 0; row < cellsPerRepeat; row++) {
+      for (let col = 0; col < cellsPerRepeat; col++) {
+        const x = col * cellPx;
+        const y = row * cellPx;
+        const delta = (row + col) % 2 === 0 ? 4 : -4;
+        const jitter = Math.floor((rand() - 0.5) * 6);
+        const r = 21 + delta + jitter;
+        const g = 59 + delta + jitter;
+        const b = 120 + delta + jitter;
+        cCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        cCtx.fillRect(x + 2, y + 2, cellPx - 4, cellPx - 4);
+
+        const roughVal = 218 + Math.floor((rand() - 0.5) * 14);
+        rCtx.fillStyle = `rgb(${roughVal}, ${roughVal}, ${roughVal})`;
+        rCtx.fillRect(x + 2, y + 2, cellPx - 4, cellPx - 4);
+      }
+    }
+
+    // Fine cotton blueprint paper tooth & subtle ink speckles
+    for (let i = 0; i < 3800; i++) {
+      const px = rand() * size;
+      const py = rand() * size;
+      const sz = 1 + rand() * 1.4;
+      cCtx.fillStyle =
+        rand() > 0.5 ? 'rgba(248, 250, 252, 0.04)' : 'rgba(10, 25, 58, 0.09)';
+      cCtx.fillRect(px, py, sz, sz);
+    }
+
+    // Sub-unit millimeter drafting ticks inside every 5x5 cell
+    cCtx.fillStyle = 'rgba(224, 242, 254, 0.14)';
+    const subDivs = 25;
+    const subPx = size / subDivs;
+    for (let i = 1; i < subDivs; i++) {
+      if (i % 5 === 0) continue;
+      const pos = Math.round(i * subPx);
+      cCtx.fillRect(pos, 0, 1, size);
+      cCtx.fillRect(0, pos, size, 1);
+    }
+
+    // Crisp 1x1 cell drafting ink lines
+    for (let i = 0; i <= cellsPerRepeat; i++) {
+      const pos = Math.round(i * cellPx);
+      const isMajor = i === 0 || i === cellsPerRepeat;
+
+      cCtx.fillStyle = isMajor
+        ? 'rgba(248, 250, 252, 0.65)'
+        : 'rgba(226, 232, 240, 0.34)';
+      const lineW = isMajor ? 3 : 2;
+      cCtx.fillRect(pos - Math.floor(lineW / 2), 0, lineW, size);
+      cCtx.fillRect(0, pos - Math.floor(lineW / 2), size, lineW);
+
+      rCtx.fillStyle = '#c4c4c4';
+      rCtx.fillRect(pos - 1, 0, 2, size);
+      rCtx.fillRect(0, pos - 1, size, 2);
+    }
+
+    // Subtle geometric drafting compass arcs inside each 5x5 module
+    cCtx.strokeStyle = 'rgba(248, 250, 252, 0.16)';
+    cCtx.lineWidth = 2;
+    cCtx.setLineDash([8, 8]);
+    cCtx.beginPath();
+    cCtx.arc(size / 2, size / 2, cellPx * 1.5, 0, Math.PI * 2);
+    cCtx.stroke();
+    cCtx.setLineDash([]);
+
+    // Bauhaus Yellow & Red registration crosshairs at 5x5 module corners
+    cCtx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+    cCtx.lineWidth = 2.5;
+    const tick = 14;
+    for (const [cx, cy] of [
+      [0, 0],
+      [size, 0],
+      [0, size],
+      [size, size],
+    ]) {
+      cCtx.beginPath();
+      cCtx.moveTo(cx - tick, cy);
+      cCtx.lineTo(cx + tick, cy);
+      cCtx.moveTo(cx, cy - tick);
+      cCtx.lineTo(cx, cy + tick);
+      cCtx.stroke();
+    }
+  }
+
+  const colorMap = new THREE.CanvasTexture(colorCanvas);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.wrapS = THREE.RepeatWrapping;
+  colorMap.wrapT = THREE.RepeatWrapping;
+  colorMap.repeat.set(15, 15);
+  colorMap.anisotropy = maxAnisotropy;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(15, 15);
+  roughnessMap.anisotropy = maxAnisotropy;
+
+  return { colorMap, roughnessMap };
+}

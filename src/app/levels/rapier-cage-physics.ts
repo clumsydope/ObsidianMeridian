@@ -2,6 +2,8 @@ import type * as RapierType from '@dimforge/rapier3d-compat';
 
 export type BlockAxis3D = 'x' | 'y' | 'z';
 
+export type BlockLength3D = 2 | 3;
+
 export interface FloatingBlockSpec {
   id: string;
   label: string;
@@ -9,11 +11,13 @@ export interface FloatingBlockSpec {
   x: number;
   y: number;
   z: number;
+  length?: BlockLength3D;
   isTarget?: boolean;
 }
 
 export interface RapierBlockState {
   spec: FloatingBlockSpec;
+  length: BlockLength3D;
   index: number;
   body: RapierType.RigidBody;
   collider: RapierType.Collider;
@@ -38,7 +42,7 @@ export interface RapierMoveResult {
 
 const CAGE_GRID_SIZE = 6;
 const HALF_OFFSET = (CAGE_GRID_SIZE - 1) / 2; // 2.5
-const LONG_HALF_EXTENT = 0.97;
+const HALF_EXTENT_EDGE_MARGIN = 0.03;
 const SHORT_HALF_EXTENT = 0.455;
 const CONTROLLER_OFFSET = 0.01;
 const FLOOR_SNAP_MARGIN = 0.06;
@@ -62,11 +66,13 @@ export function gridBlockCenterToWorld(
   floatGridPos: number,
   fixedA: number,
   fixedB: number,
+  length: BlockLength3D = 2,
 ): { x: number; y: number; z: number } {
+  const halfLen = length / 2;
   if (axis === 'x') {
     // fixedA = y, fixedB = z
     return {
-      x: floatGridPos + 0.5 - HALF_OFFSET,
+      x: floatGridPos + halfLen - CAGE_GRID_SIZE / 2,
       y: fixedA + 0.5,
       z: fixedB - HALF_OFFSET,
     };
@@ -75,7 +81,7 @@ export function gridBlockCenterToWorld(
     // fixedA = x, fixedB = z
     return {
       x: fixedA - HALF_OFFSET,
-      y: floatGridPos + 1.0,
+      y: floatGridPos + halfLen,
       z: fixedB - HALF_OFFSET,
     };
   }
@@ -83,17 +89,19 @@ export function gridBlockCenterToWorld(
   return {
     x: fixedA - HALF_OFFSET,
     y: fixedB + 0.5,
-    z: floatGridPos + 0.5 - HALF_OFFSET,
+    z: floatGridPos + halfLen - CAGE_GRID_SIZE / 2,
   };
 }
 
 export function worldCenterToGridPos(
   axis: BlockAxis3D,
   worldPos: { x: number; y: number; z: number },
+  length: BlockLength3D = 2,
 ): number {
-  if (axis === 'x') return worldPos.x + HALF_OFFSET - 0.5;
-  if (axis === 'y') return worldPos.y - 1.0;
-  return worldPos.z + HALF_OFFSET - 0.5;
+  const halfLen = length / 2;
+  if (axis === 'x') return worldPos.x + CAGE_GRID_SIZE / 2 - halfLen;
+  if (axis === 'y') return worldPos.y - halfLen;
+  return worldPos.z + CAGE_GRID_SIZE / 2 - halfLen;
 }
 
 export function getBlockInitialAndFixed(spec: FloatingBlockSpec): {
@@ -219,8 +227,10 @@ export class RapierCagePhysics {
 
   private buildBlockBodies(specs: readonly FloatingBlockSpec[]): void {
     specs.forEach((spec, index) => {
+      const length: BlockLength3D = spec.length ?? 2;
+      const longHalfExtent = length / 2 - HALF_EXTENT_EDGE_MARGIN;
       const { initialPos, fixedA, fixedB } = getBlockInitialAndFixed(spec);
-      const worldPos = gridBlockCenterToWorld(spec.axis, initialPos, fixedA, fixedB);
+      const worldPos = gridBlockCenterToWorld(spec.axis, initialPos, fixedA, fixedB, length);
 
       const bodyDesc = this.RAPIER.RigidBodyDesc.kinematicPositionBased()
         .setTranslation(worldPos.x, worldPos.y, worldPos.z)
@@ -229,9 +239,9 @@ export class RapierCagePhysics {
 
       const body = this.world.createRigidBody(bodyDesc);
 
-      const hx = spec.axis === 'x' ? LONG_HALF_EXTENT : SHORT_HALF_EXTENT;
-      const hy = spec.axis === 'y' ? LONG_HALF_EXTENT : SHORT_HALF_EXTENT;
-      const hz = spec.axis === 'z' ? LONG_HALF_EXTENT : SHORT_HALF_EXTENT;
+      const hx = spec.axis === 'x' ? longHalfExtent : SHORT_HALF_EXTENT;
+      const hy = spec.axis === 'y' ? longHalfExtent : SHORT_HALF_EXTENT;
+      const hz = spec.axis === 'z' ? longHalfExtent : SHORT_HALF_EXTENT;
 
       const colliderDesc = this.RAPIER.ColliderDesc.cuboid(hx, hy, hz)
         .setFriction(0)
@@ -240,6 +250,7 @@ export class RapierCagePhysics {
 
       this.blocks.push({
         spec,
+        length,
         index,
         body,
         collider,
@@ -268,7 +279,7 @@ export class RapierCagePhysics {
     const entry = this.blocks[blockIndex];
     const axis = entry.spec.axis;
     const currentTranslation = entry.body.translation();
-    const currentGridPos = worldCenterToGridPos(axis, currentTranslation);
+    const currentGridPos = worldCenterToGridPos(axis, currentTranslation, entry.length);
 
     const negVec =
       axis === 'x'
@@ -307,10 +318,11 @@ export class RapierCagePhysics {
     const snappedCurrent = Math.round(currentGridPos);
     const minSteps = Math.floor(Math.max(0, negDist) + FLOOR_SNAP_MARGIN);
     const maxSteps = Math.floor(Math.max(0, posDist) + FLOOR_SNAP_MARGIN);
+    const maxLegalStart = CAGE_GRID_SIZE - entry.length;
 
     return {
       minGridPos: Math.max(0, snappedCurrent - minSteps),
-      maxGridPos: Math.min(4, snappedCurrent + maxSteps),
+      maxGridPos: Math.min(maxLegalStart, snappedCurrent + maxSteps),
       minWorldPos,
       maxWorldPos,
     };
@@ -355,7 +367,7 @@ export class RapierCagePhysics {
       moved: Math.abs(actualDelta) > 0.0005,
       hitObstacle,
       worldTranslation: { x: updated.x, y: updated.y, z: updated.z },
-      floatGridPos: worldCenterToGridPos(axis, updated),
+      floatGridPos: worldCenterToGridPos(axis, updated, entry.length),
     };
   }
 
@@ -369,6 +381,7 @@ export class RapierCagePhysics {
       gridPos,
       entry.fixedA,
       entry.fixedB,
+      entry.length,
     );
     entry.body.setNextKinematicTranslation(worldPos);
     this.world.step();
@@ -383,6 +396,7 @@ export class RapierCagePhysics {
         entry.initialPos,
         entry.fixedA,
         entry.fixedB,
+        entry.length,
       );
       entry.body.setNextKinematicTranslation(worldPos);
     }
